@@ -256,6 +256,9 @@ class CompanyPageDependencyProvider extends AbstractBundleDependencyProvider
         return $container;
     }
 
+    /**
+     * @api
+     */
     protected function getCompanyOverviewWidgetPlugins(): array
     {
         return [];
