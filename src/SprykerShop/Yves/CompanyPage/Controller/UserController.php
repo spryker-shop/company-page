@@ -274,6 +274,7 @@ class UserController extends AbstractCompanyController
 
         return [
             'companyUserForm' => $companyUserForm->createView(),
+            'idCompanyUser' => $idCompanyUser,
         ];
     }
 

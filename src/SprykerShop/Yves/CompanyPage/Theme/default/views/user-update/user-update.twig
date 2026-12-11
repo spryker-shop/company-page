@@ -2,6 +2,7 @@
 
 {% define data = {
     form: _view.companyUserForm,
+    idCompanyUser: _view.idCompanyUser,
 
     title: 'company.account.company_user' | trans,
     activePage: 'users'
@@ -40,7 +41,7 @@
                 }),
                 form: data.form,
                 options: {
-                    action: url('company/user/update')
+                    action: url('company/user/update', { id: data.idCompanyUser })
                 },
                 layout: {
                     salutation: 'col col--sm-12 col--lg-2',

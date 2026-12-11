@@ -21,8 +21,10 @@ use SprykerShop\Yves\CompanyPage\Form\CompanyUserForm;
 use SprykerShop\Yves\CompanyPage\Form\DataProvider\CompanyUserFormDataProvider;
 use SprykerShop\Yves\CompanyPage\Form\FormFactory;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -90,6 +92,123 @@ class UserControllerTest extends Unit
 
         // Act
         $this->createUserControllerMock($companyUserClientMock, $formFactoryMock)->updateAction(new Request(['id' => static::ID_COMPANY_USER_FOREIGN]));
+    }
+
+    /**
+     * @dataProvider provideInvalidCompanyUserIdQueries
+     *
+     * @param array<string, mixed> $query
+     * @param class-string<\Throwable> $expectedExceptionClass
+     */
+    public function testUpdateActionIsRejectedWithoutLookupOrUpdateWhenRequestIdIsMissingOrInvalid(
+        bool $isSubmitted,
+        array $query,
+        string $expectedExceptionClass
+    ): void {
+        // Arrange
+        $companyUserClientMock = $this->createCompanyUserClientMock();
+        $companyUserClientMock->expects($this->never())->method('getCompanyUserCollection');
+        $companyUserClientMock->expects($this->never())->method('updateCompanyUser');
+
+        // Expect
+        $this->expectException($expectedExceptionClass);
+
+        // Act
+        $this->createUserControllerMock($companyUserClientMock, $this->createFormFactoryMock($isSubmitted, []))->updateAction(new Request($query));
+    }
+
+    /**
+     * @return array<string, array<mixed>>
+     */
+    public function provideInvalidCompanyUserIdQueries(): array
+    {
+        return [
+            'display without id' => [false, [], NotFoundHttpException::class],
+            'submit without id' => [true, [], NotFoundHttpException::class],
+            'submit with zero id' => [true, ['id' => 0], NotFoundHttpException::class],
+            'submit with negative id' => [true, ['id' => -1], NotFoundHttpException::class],
+            'submit with non-numeric id' => [true, ['id' => 'abc'], BadRequestException::class],
+        ];
+    }
+
+    /**
+     * @dataProvider provideIsSubmitted
+     */
+    public function testUpdateActionThrowsAccessDeniedWithoutLookupOrUpdateWhenEditPermissionIsMissing(bool $isSubmitted): void
+    {
+        // Arrange
+        $companyUserClientMock = $this->createCompanyUserClientMock();
+        $companyUserClientMock->expects($this->never())->method('getCompanyUserCollection');
+        $companyUserClientMock->expects($this->never())->method('updateCompanyUser');
+        $userControllerMock = $this->createUserControllerMock($companyUserClientMock, $this->createFormFactoryMock($isSubmitted, []), false);
+
+        // Expect
+        $this->expectException(AccessDeniedHttpException::class);
+
+        // Act
+        $userControllerMock->updateAction(new Request(['id' => static::ID_COMPANY_USER_OWN]));
+    }
+
+    /**
+     * @return array<string, array<bool>>
+     */
+    public function provideIsSubmitted(): array
+    {
+        return [
+            'display' => [false],
+            'submit' => [true],
+        ];
+    }
+
+    public function testExecuteUpdateActionPassesRequestedCompanyUserIdToViewSoTheFormSubmitsIt(): void
+    {
+        // Arrange
+        $companyUserTransfer = (new CompanyUserTransfer())->setIdCompanyUser(static::ID_COMPANY_USER_OWN)->setFkCompany(static::ID_COMPANY_SESSION);
+        $companyUserClientMock = $this->createCompanyUserClientMock();
+        $companyUserClientMock->method('getCompanyUserCollection')->willReturn((new CompanyUserCollectionTransfer())->addCompanyUser($companyUserTransfer));
+        $formFactoryMock = $this->createFormFactoryMock(false, []);
+
+        // Act
+        $response = $this->callProtectedMethod(
+            $this->createUserControllerMock($companyUserClientMock, $formFactoryMock),
+            'executeUpdateAction',
+            [new Request(['id' => static::ID_COMPANY_USER_OWN])],
+        );
+
+        // Assert
+        $this->assertIsArray($response);
+        $this->assertSame(static::ID_COMPANY_USER_OWN, $response['idCompanyUser']);
+    }
+
+    public function testUpdateActionUpdatesCompanyUserIdentifiedByRequestIdOnSubmit(): void
+    {
+        // Arrange
+        $companyUserTransfer = (new CompanyUserTransfer())
+            ->setIdCompanyUser(static::ID_COMPANY_USER_OWN)
+            ->setFkCompany(static::ID_COMPANY_SESSION)
+            ->setFkCustomer(static::ID_CUSTOMER_OWN);
+        $companyUserClientMock = $this->createCompanyUserClientMock();
+        $companyUserClientMock->expects($this->once())
+            ->method('getCompanyUserCollection')
+            ->with($this->callback(function (CompanyUserCriteriaFilterTransfer $companyUserCriteriaFilterTransfer): bool {
+                return $companyUserCriteriaFilterTransfer->getIdCompany() === static::ID_COMPANY_SESSION
+                    && $companyUserCriteriaFilterTransfer->getCompanyUserIds() === [static::ID_COMPANY_USER_OWN];
+            }))
+            ->willReturn((new CompanyUserCollectionTransfer())->addCompanyUser($companyUserTransfer));
+        $companyUserClientMock->expects($this->once())
+            ->method('updateCompanyUser')
+            ->with($this->callback(function (CompanyUserTransfer $companyUserTransfer): bool {
+                return $companyUserTransfer->getIdCompanyUser() === static::ID_COMPANY_USER_OWN;
+            }))
+            ->willReturn((new CompanyUserResponseTransfer())->setIsSuccessful(true));
+        $formFactoryMock = $this->createFormFactoryMock(true, []);
+
+        // Act
+        $response = $this->createUserControllerMockWithRedirect($companyUserClientMock, $formFactoryMock)
+            ->updateAction(new Request(['id' => static::ID_COMPANY_USER_OWN]));
+
+        // Assert
+        $this->assertInstanceOf(RedirectResponse::class, $response);
     }
 
     /**
@@ -241,7 +360,8 @@ class UserControllerTest extends Unit
 
     protected function createUserControllerMock(
         CompanyPageToCompanyUserClientBridge $companyUserClientMock,
-        ?FormFactory $formFactoryMock = null
+        ?FormFactory $formFactoryMock = null,
+        bool $hasPermission = true
     ): UserController {
         $userControllerMock = $this->createPartialMock(
             UserController::class,
@@ -255,7 +375,7 @@ class UserControllerTest extends Unit
             $factoryMock->method('createCompanyPageFormFactory')->willReturn($formFactoryMock);
         }
 
-        $userControllerMock->method('can')->willReturn(true);
+        $userControllerMock->method('can')->willReturn($hasPermission);
         $userControllerMock->method('getFactory')->willReturn($factoryMock);
         $userControllerMock
             ->method('findCurrentCompanyUserTransfer')
@@ -270,7 +390,7 @@ class UserControllerTest extends Unit
     ): UserController {
         $userControllerMock = $this->createPartialMock(
             UserController::class,
-            ['can', 'getFactory', 'findCurrentCompanyUserTransfer', 'addErrorMessage', 'redirectResponseInternal'],
+            ['can', 'getFactory', 'findCurrentCompanyUserTransfer', 'addErrorMessage', 'addSuccessMessage', 'redirectResponseInternal'],
         );
 
         $factoryMock = $this->createPartialMock(CompanyPageFactory::class, ['getCompanyUserClient', 'createCompanyPageFormFactory']);
