@@ -160,6 +160,7 @@ class CompanyBusinessUnitForm extends AbstractType
         $builder->add(static::FIELD_NAME, TextType::class, [
             'label' => 'company.account.business_unit.name',
             'required' => true,
+            'sanitize_xss' => true,
             'constraints' => [
                 $this->createNotBlankConstraint(),
             ],
