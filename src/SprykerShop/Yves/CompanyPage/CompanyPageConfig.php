@@ -56,6 +56,8 @@ class CompanyPageConfig extends AbstractBundleConfig
      */
     protected const PASSWORD_VALIDATION_MESSAGE = 'global.password.invalid_password';
 
+    protected const int COMPANY_USER_SELECT_MAX_PER_PAGE = 500;
+
     /**
      * @api
      *
@@ -116,5 +118,19 @@ class CompanyPageConfig extends AbstractBundleConfig
     public function getPasswordValidationMessage(): string
     {
         return static::PASSWORD_VALIDATION_MESSAGE;
+    }
+
+    /**
+     * Specification:
+     * - Returns the maximum number of company users that the company user select page loads.
+     * - The page searches the loaded company users in the browser when the customer has this number of company users or fewer.
+     * - The page searches the company users on the server when the customer has more company users.
+     * - A value lower than `1` loads all company users and the page always searches in the browser.
+     *
+     * @api
+     */
+    public function getCompanyUserSelectMaxPerPage(): int
+    {
+        return static::COMPANY_USER_SELECT_MAX_PER_PAGE;
     }
 }

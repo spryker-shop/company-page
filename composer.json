@@ -9,9 +9,9 @@
         "spryker-shop/customer-page-extension": "^1.5.0",
         "spryker-shop/shop-application": "^1.0.0",
         "spryker-shop/shop-application-extension": "^1.0.0",
-        "spryker-shop/shop-ui": "^1.84.0 || ^2.0.0",
+        "spryker-shop/shop-ui": "^1.84.0 || ^2.14.0",
         "spryker/application": "^3.8.0",
-        "spryker/business-on-behalf": "^1.1.0",
+        "spryker/business-on-behalf": "^1.5.0",
         "spryker/company": "^1.0.0",
         "spryker/company-business-unit": "^2.11.0",
         "spryker/company-role": "^1.9.0",
@@ -28,16 +28,18 @@
         "spryker/router": "^1.6.0",
         "spryker/store": "^1.4.0",
         "spryker/symfony": "^3.21.0",
-        "spryker/transfer": "^3.25.0",
+        "spryker/transfer": "^3.27.0",
         "spryker/validator": "^1.6.0"
     },
     "require-dev": {
         "spryker-shop/company-user-invitation-page": "*",
         "spryker-shop/customer-page": "*",
         "spryker/code-sniffer": "*",
+        "spryker/propel": "*",
         "spryker/silex": "*",
         "spryker/testify": "*",
-        "spryker/util-sanitize-xss": "*"
+        "spryker/util-sanitize-xss": "*",
+        "spryker/zed-request": "*"
     },
     "suggest": {
         "spryker-shop/company-user-invitation-page": "If you want to import new invitations from file: ^2.1.0",

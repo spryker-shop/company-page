@@ -2,13 +2,14 @@
 
 {% define data = {
     form: _view.form,
+    isSearchOnServer: _view.isSearchOnServer ?? false,
     title: 'company_user.change_company_user' | trans,
     activePage: 'change-company-user'
 } %}
 
 {% block customerContent %}
     <div class="box">
-        {% include molecule('form') with {
+        {% embed molecule('form') with {
             data: {
                 title: 'company_user.change_company_user' | trans,
                 form: data.form,
@@ -24,7 +25,44 @@
                 cancel: {
                     enable: false
                 }
-            }
+            },
+            embed: {
+                isSearchOnServer: data.isSearchOnServer,
+            },
         } only %}
+            {% block field %}
+                {% if fieldName == 'companyUserAccount' and embed.isSearchOnServer %}
+                    {% set selectedChoice = field.vars.choices | filter(choice => choice.value != '' and choice.value == field.vars.value) | first %}
+
+                    <div class="{{ config.name }}__field col col--sm-12">
+                        <label class="label">{{ field.vars.label | trans }}</label>
+
+                        {% include molecule('autocomplete-form') with {
+                            modifiers: ['company-user'],
+                            data: {
+                                id: 'company-user',
+                                name: field.vars.full_name,
+                                hiddenValue: field.vars.value,
+                                suggestionsUrl: path('company/user/select/search'),
+                                isSuggestionsScrollable: true,
+                                placeholder: selectedChoice ? selectedChoice.label : 'company_user.no_company',
+                            },
+                            attributes: {
+                                'query-string': 'q',
+                                'min-letters': 0,
+                                'debounce-delay': 300,
+                                'auto-init': true,
+                                'suggested-item-class-name': 'js-user-select-search__item',
+                            },
+                        } only %}
+
+                        {{ form_errors(field) }}
+                        {% do field.setRendered %}
+                    </div>
+                {% else %}
+                    {{ parent() }}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
     </div>
 {% endblock %}

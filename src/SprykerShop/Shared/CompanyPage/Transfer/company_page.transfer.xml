@@ -36,6 +36,18 @@
     <transfer name="Pagination">
         <property name="page" type="int"/>
         <property name="maxPerPage" type="int"/>
+        <property name="lastPage" type="int"/>
+    </transfer>
+
+    <transfer name="CompanyUserCriteria">
+        <property name="companyUserConditions" type="CompanyUserConditions"/>
+        <property name="limit" type="int"/>
+    </transfer>
+
+    <transfer name="CompanyUserConditions" strict="true">
+        <property name="customerIds" type="int[]" singular="idCustomer"/>
+        <property name="companyUserIds" type="int[]" singular="idCompanyUser"/>
+        <property name="searchTerm" type="string"/>
     </transfer>
 
     <transfer name="Filter">

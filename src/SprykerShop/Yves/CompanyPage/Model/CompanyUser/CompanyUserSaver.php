@@ -64,7 +64,13 @@ class CompanyUserSaver implements CompanyUserSaverInterface
         array $formData,
         bool $isDefault = false
     ): void {
-        $idCompanyUserSelected = $formData[CompanyUserAccountSelectorForm::FIELD_COMPANY_USER_ACCOUNT_CHOICE];
+        $idCompanyUserSelected = (string)$formData[CompanyUserAccountSelectorForm::FIELD_COMPANY_USER_ACCOUNT_CHOICE];
+
+        if (!$idCompanyUserSelected) {
+            $this->unselectCompanyUser();
+
+            return;
+        }
 
         foreach ($companyUserCollectionTransfer->getCompanyUsers() as $companyUser) {
             if ($this->saveSelectedCompanyUser($companyUser, $idCompanyUserSelected, $isDefault)) {
@@ -79,7 +85,7 @@ class CompanyUserSaver implements CompanyUserSaverInterface
         string $idCompanyUserSelected,
         bool $isDefault = false
     ): bool {
-        if (!$companyUser->getCompany()->getIsActive()) {
+        if (!$companyUser->getCompanyOrFail()->getIsActive()) {
             $this->messengerClient->addErrorMessage(static::ERROR_COMPANY_NOT_ACTIVE);
 
             return false;
@@ -87,12 +93,8 @@ class CompanyUserSaver implements CompanyUserSaverInterface
 
         $customerTransfer = $this->customerClient->getCustomer();
 
-        if (!$idCompanyUserSelected) {
-            $this->businessOnBehalfClient->unsetDefaultCompanyUser($companyUser->getCustomer());
-
-            $this->updateCustomerInSession($customerTransfer, null);
-
-            return true;
+        if ($customerTransfer === null) {
+            return false;
         }
 
         if ($companyUser->getIdCompanyUser() == $idCompanyUserSelected) {
@@ -109,6 +111,20 @@ class CompanyUserSaver implements CompanyUserSaverInterface
         }
 
         return false;
+    }
+
+    protected function unselectCompanyUser(): void
+    {
+        $customerTransfer = $this->customerClient->getCustomer();
+
+        if ($customerTransfer === null) {
+            $this->messengerClient->addErrorMessage(static::ERROR_COMPANY_USER_INVALID);
+
+            return;
+        }
+
+        $this->businessOnBehalfClient->unsetDefaultCompanyUser($customerTransfer);
+        $this->updateCustomerInSession($customerTransfer, null);
     }
 
     protected function updateCustomerInSession(CustomerTransfer $customerTransfer, ?CompanyUserTransfer $companyUserTransfer): void

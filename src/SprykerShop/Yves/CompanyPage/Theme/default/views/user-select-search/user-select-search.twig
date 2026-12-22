@@ -1,0 +1,21 @@
+{% extends template('widget') %}
+
+{% define data = {
+    companyUserChoices: _view.companyUserChoices | default([]),
+    isNoCompanyChoiceShown: _view.isNoCompanyChoiceShown | default(false),
+} %}
+
+{% block body %}
+    {% if data.companyUserChoices is empty and not data.isNoCompanyChoiceShown %}
+        <p>{{ 'global.search.suggestion.no_result' | trans }}</p>
+    {% else %}
+        <ul {{ qa('company-user-suggestions') }}>
+            {% if data.isNoCompanyChoiceShown %}
+                <li class="js-user-select-search__item" data-value="" data-label="{{ 'company_user.no_company' | trans }}">{{ 'company_user.no_company' | trans }}</li>
+            {% endif %}
+            {% for label, idCompanyUser in data.companyUserChoices %}
+                <li class="js-user-select-search__item" data-value="{{ idCompanyUser }}" data-label="{{ label }}">{{ label }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

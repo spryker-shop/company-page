@@ -8,6 +8,7 @@
 namespace SprykerShop\Yves\CompanyPage\Dependency\Client;
 
 use Generated\Shared\Transfer\CompanyUserCollectionTransfer;
+use Generated\Shared\Transfer\CompanyUserCriteriaTransfer;
 use Generated\Shared\Transfer\CompanyUserResponseTransfer;
 use Generated\Shared\Transfer\CompanyUserTransfer;
 use Generated\Shared\Transfer\CustomerTransfer;
@@ -27,9 +28,9 @@ class CompanyPageToBusinessOnBehalfClientBridge implements CompanyPageToBusiness
         $this->businessOnBehalfClient = $businessOnBehalfClient;
     }
 
-    public function findActiveCompanyUsersByCustomerId(CustomerTransfer $customerTransfer): CompanyUserCollectionTransfer
+    public function getCompanyUserCollection(CompanyUserCriteriaTransfer $companyUserCriteriaTransfer): CompanyUserCollectionTransfer
     {
-        return $this->businessOnBehalfClient->findActiveCompanyUsersByCustomerId($customerTransfer);
+        return $this->businessOnBehalfClient->getCompanyUserCollection($companyUserCriteriaTransfer);
     }
 
     public function setDefaultCompanyUser(CompanyUserTransfer $companyUserTransfer): CompanyUserResponseTransfer

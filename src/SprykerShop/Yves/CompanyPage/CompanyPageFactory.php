@@ -43,6 +43,8 @@ use SprykerShop\Yves\CompanyPage\Model\CompanyBusinessUnit\CompanyBusinessUnitAd
 use SprykerShop\Yves\CompanyPage\Model\CompanyBusinessUnit\CompanyBusinessUnitAddressSaverInterface;
 use SprykerShop\Yves\CompanyPage\Model\CompanyBusinessUnit\CompanyBusinessUnitTreeReader;
 use SprykerShop\Yves\CompanyPage\Model\CompanyBusinessUnit\CompanyBusinessUnitTreeReaderInterface;
+use SprykerShop\Yves\CompanyPage\Model\CompanyUser\CompanyUserReader;
+use SprykerShop\Yves\CompanyPage\Model\CompanyUser\CompanyUserReaderInterface;
 use SprykerShop\Yves\CompanyPage\Model\CompanyUser\CompanyUserSaver;
 use SprykerShop\Yves\CompanyPage\Model\CompanyUser\CompanyUserSaverInterface;
 use SprykerShop\Yves\CompanyPage\Model\CompanyUser\CompanyUserValidator;
@@ -50,6 +52,9 @@ use SprykerShop\Yves\CompanyPage\Model\CompanyUser\CompanyUserValidatorInterface
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Validator\Constraint;
 
+/**
+ * @method \SprykerShop\Yves\CompanyPage\CompanyPageConfig getConfig()
+ */
 class CompanyPageFactory extends AbstractFactory
 {
     public function createCompanyPageFormFactory(): FormFactory
@@ -135,6 +140,11 @@ class CompanyPageFactory extends AbstractFactory
     public function getMessengerClient(): CompanyPageToMessengerClientInterface
     {
         return $this->getProvidedDependency(CompanyPageDependencyProvider::CLIENT_MESSENGER);
+    }
+
+    public function createCompanyUserReader(): CompanyUserReaderInterface
+    {
+        return new CompanyUserReader($this->getBusinessOnBehalfClient(), $this->getConfig(), $this->getCompanyUserClient());
     }
 
     public function createCompanyUserSaver(): CompanyUserSaverInterface

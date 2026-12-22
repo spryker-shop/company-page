@@ -409,6 +409,8 @@ class CompanyPageRouteProviderPlugin extends AbstractRouteProviderPlugin
      */
     public const ROUTE_NAME_COMPANY_USER_SELECT = 'company/user/select';
 
+    public const string ROUTE_NAME_COMPANY_USER_SELECT_SEARCH = 'company/user/select/search';
+
     /**
      * @deprecated Use {@link \SprykerShop\Yves\CompanyPage\Plugin\Router\CompanyPageRouteProviderPlugin::ROUTE_NAME_COMPANY_USER_STATUS_ENABLE} instead.
      *
@@ -580,6 +582,8 @@ class CompanyPageRouteProviderPlugin extends AbstractRouteProviderPlugin
         $routeCollection->add(static::ROUTE_NAME_COMPANY_USER_CONFIRM_DELETE, $route);
         $route = $this->buildRoute('/company/user/select', 'CompanyPage', 'BusinessOnBehalf', 'selectCompanyUserAction');
         $routeCollection->add(static::ROUTE_NAME_COMPANY_USER_SELECT, $route);
+        $route = $this->buildGetRoute('/company/user/select/search', 'CompanyPage', 'BusinessOnBehalf', 'searchCompanyUserAction');
+        $routeCollection->add(static::ROUTE_NAME_COMPANY_USER_SELECT_SEARCH, $route);
 
         return $routeCollection;
     }

@@ -12,6 +12,7 @@ use Codeception\Stub;
 use Generated\Shared\Transfer\CompanyBusinessUnitCollectionTransfer;
 use Generated\Shared\Transfer\CompanyBusinessUnitCriteriaFilterTransfer;
 use Generated\Shared\Transfer\CompanyBusinessUnitTransfer;
+use Generated\Shared\Transfer\CompanyTransfer;
 use Generated\Shared\Transfer\CompanyUnitAddressTransfer;
 use Generated\Shared\Transfer\CompanyUserTransfer;
 use Generated\Shared\Transfer\CustomerTransfer;
@@ -75,6 +76,10 @@ class CompanyPageTester extends Actor
     ];
 
     protected const string COUNTRY_ISO2_CODE = 'DE';
+
+    protected const string COMPANY_STATUS_APPROVED = 'approved';
+
+    protected const string FORMAT_BUSINESS_UNIT_NAME = '%s unit';
 
     /**
      * @template T of \SprykerShop\Yves\CompanyPage\Controller\AbstractCompanyController
@@ -240,5 +245,35 @@ class CompanyPageTester extends Actor
                 );
             },
         ]);
+    }
+
+    /**
+     * @param list<string> $companyNames
+     *
+     * @return list<int>
+     */
+    public function haveActiveCompanyUsers(CustomerTransfer $customerTransfer, array $companyNames): array
+    {
+        $companyUserIds = [];
+        foreach ($companyNames as $companyName) {
+            $companyTransfer = $this->haveCompany([
+                CompanyTransfer::NAME => $companyName,
+                CompanyTransfer::IS_ACTIVE => true,
+                CompanyTransfer::STATUS => static::COMPANY_STATUS_APPROVED,
+            ]);
+            $companyBusinessUnitTransfer = $this->haveCompanyBusinessUnit([
+                CompanyBusinessUnitTransfer::FK_COMPANY => $companyTransfer->getIdCompanyOrFail(),
+                CompanyBusinessUnitTransfer::NAME => sprintf(static::FORMAT_BUSINESS_UNIT_NAME, $companyName),
+            ]);
+
+            $companyUserIds[] = $this->haveCompanyUser([
+                CompanyUserTransfer::CUSTOMER => $customerTransfer,
+                CompanyUserTransfer::FK_COMPANY => $companyTransfer->getIdCompanyOrFail(),
+                CompanyUserTransfer::FK_COMPANY_BUSINESS_UNIT => $companyBusinessUnitTransfer->getIdCompanyBusinessUnitOrFail(),
+                CompanyUserTransfer::IS_ACTIVE => true,
+            ])->getIdCompanyUserOrFail();
+        }
+
+        return $companyUserIds;
     }
 }

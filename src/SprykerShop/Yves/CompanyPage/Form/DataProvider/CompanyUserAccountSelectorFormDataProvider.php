@@ -64,18 +64,28 @@ class CompanyUserAccountSelectorFormDataProvider
      */
     protected function mapCompanyUserCollectionToChoiceArray(CompanyUserCollectionTransfer $companyCollection): array
     {
+        return [static::GLOSSARY_KEY_NO_COMPANY => ''] + $this->getCompanyUserChoices($companyCollection);
+    }
+
+    /**
+     * @param \Generated\Shared\Transfer\CompanyUserCollectionTransfer $companyCollection
+     *
+     * @return array<string, int>
+     */
+    public function getCompanyUserChoices(CompanyUserCollectionTransfer $companyCollection): array
+    {
         $companies = [];
         foreach ($companyCollection->getCompanyUsers() as $companyUser) {
             $key = sprintf(
                 static::FORMAT_COMPANY_USER_DISPLAY,
-                $companyUser->getCompany()->getName(),
-                $companyUser->getCompanyBusinessUnit()->getName(),
+                $companyUser->getCompanyOrFail()->getName(),
+                $companyUser->getCompanyBusinessUnitOrFail()->getName(),
             );
 
-            $companies[$key] = $companyUser->getIdCompanyUser();
+            $companies[$key] = $companyUser->getIdCompanyUserOrFail();
         }
 
-        return [static::GLOSSARY_KEY_NO_COMPANY => ''] + $companies;
+        return $companies;
     }
 
     protected function isDefaultCompanyUserSelected(CustomerTransfer $customerTransfer): bool
